@@ -1,6 +1,7 @@
-import type { INodeProperties } from 'n8n-workflow';
+import type { INodeProperties, INodePropertyRouting } from 'n8n-workflow';
 import { SHIPMENT_STATUS_OPTIONS } from '../../shared/constants';
 import { simplifyShipmentField } from '../../shared/descriptions';
+import { buildShipmentListQuery } from '../../shared/utils';
 
 const showOnlyForShipmentGetMany = {
 	operation: ['getAll'],
@@ -15,7 +16,96 @@ const dateFilter = (displayName: string, name: string, description: string): INo
 	description: `${description}. Moova reads it as UTC: a value without a time zone offset is sent as written.`,
 });
 
-export const shipmentGetManyDescription: INodeProperties[] = [
+export const shipmentGetManyRouting = (url: string): INodePropertyRouting => ({
+	request: {
+		method: 'GET',
+		url,
+	},
+	send: {
+		paginate: true,
+		preSend: [buildShipmentListQuery],
+	},
+	// Moova caps the page size per environment, so paging follows the limit it reports.
+	operations: {
+		pagination: {
+			type: 'generic',
+			properties: {
+				continue:
+					'={{ ($response.body?.data ?? []).length > 0 && (Number($response.body?.pagination?.page) + 1) * Number($response.body?.pagination?.limit) < ($parameter.returnAll ? Number($response.body?.pagination?.total) : Math.min(Number($response.body?.pagination?.total), $parameter.limit)) }}',
+				// n8n replaces the whole query on each page, so the original values are passed along.
+				request: {
+					qs: {
+						filters: '={{ $request.qs?.filters }}',
+						limit: '={{ $request.qs?.limit }}',
+						page: '={{ $response.body?.pagination ? Number($response.body.pagination.page) + 1 : 0 }}',
+					},
+				},
+			},
+		},
+	},
+	output: {
+		postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }],
+	},
+});
+
+const baseFilters: INodeProperties[] = [
+	dateFilter('Created After', 'createdAfter', 'Shipments created at or after this moment'),
+	dateFilter('Created Before', 'createdBefore', 'Shipments created at or before this moment'),
+	{
+		displayName: 'Custom Filters (JSON)',
+		name: 'customFilters',
+		type: 'json',
+		default: '[]',
+		placeholder: 'e.g. [{"key": "external_code", "operator": "sw", "value": "LABEL-"}]',
+		description:
+			'More conditions as a list of objects with "key", "operator", "value" and optionally "not". Keys are the snake_case column names from the Moova documentation, and operators are eq, gt, gte, lt, lte, ct, sw, ew, in and bt.',
+	},
+	{
+		displayName: 'Internal Code',
+		name: 'internalCode',
+		type: 'string',
+		default: '',
+		description: 'Shipments with exactly this internal code',
+	},
+	{
+		displayName: 'Internal Order ID',
+		name: 'internalOrderId',
+		type: 'string',
+		default: '',
+		description: 'Shipments with exactly this internal order ID',
+	},
+	dateFilter('Scheduled After', 'scheduledAfter', 'Shipments scheduled at or after this moment'),
+	dateFilter('Scheduled Before', 'scheduledBefore', 'Shipments scheduled at or before this moment'),
+	{
+		displayName: 'Statuses',
+		name: 'status',
+		type: 'multiOptions',
+		options: SHIPMENT_STATUS_OPTIONS,
+		default: [],
+		description: 'Shipments in any of these statuses',
+	},
+	dateFilter(
+		'Updated After',
+		'updatedAfter',
+		'Shipments last changed at or after this moment. Use it with a sort by update date to reconcile without missing changes.',
+	),
+	dateFilter('Updated Before', 'updatedBefore', 'Shipments last changed at or before this moment'),
+];
+
+const byDisplayName = (a: INodeProperties, b: INodeProperties) =>
+	a.displayName.localeCompare(b.displayName);
+
+interface GetManyExtras {
+	filters?: INodeProperties[];
+	properties?: INodeProperties[];
+	simplifiedProperties?: Record<string, string>;
+}
+
+export const buildShipmentGetManyDescription = ({
+	filters = [],
+	properties = [],
+	simplifiedProperties = {},
+}: GetManyExtras = {}): INodeProperties[] => [
 	{
 		displayName: 'Return All',
 		name: 'returnAll',
@@ -51,7 +141,7 @@ export const shipmentGetManyDescription: INodeProperties[] = [
 		},
 		description: 'Max number of results to return',
 	},
-	simplifyShipmentField(showOnlyForShipmentGetMany),
+	simplifyShipmentField(showOnlyForShipmentGetMany, simplifiedProperties),
 	{
 		displayName: 'Filters',
 		name: 'filters',
@@ -62,61 +152,7 @@ export const shipmentGetManyDescription: INodeProperties[] = [
 		displayOptions: {
 			show: showOnlyForShipmentGetMany,
 		},
-		options: [
-			dateFilter('Created After', 'createdAfter', 'Shipments created at or after this moment'),
-			dateFilter('Created Before', 'createdBefore', 'Shipments created at or before this moment'),
-			{
-				displayName: 'Custom Filters (JSON)',
-				name: 'customFilters',
-				type: 'json',
-				default: '[]',
-				placeholder: 'e.g. [{"key": "external_code", "operator": "sw", "value": "LABEL-"}]',
-				description:
-					'More conditions as a list of objects with "key", "operator", "value" and optionally "not". Keys are the snake_case column names from the Moova documentation, and operators are eq, gt, gte, lt, lte, ct, sw, ew, in and bt.',
-			},
-			{
-				displayName: 'Internal Code',
-				name: 'internalCode',
-				type: 'string',
-				default: '',
-				description: 'Shipments with exactly this internal code',
-			},
-			{
-				displayName: 'Internal Order ID',
-				name: 'internalOrderId',
-				type: 'string',
-				default: '',
-				description: 'Shipments with exactly this internal order ID',
-			},
-			dateFilter(
-				'Scheduled After',
-				'scheduledAfter',
-				'Shipments scheduled at or after this moment',
-			),
-			dateFilter(
-				'Scheduled Before',
-				'scheduledBefore',
-				'Shipments scheduled at or before this moment',
-			),
-			{
-				displayName: 'Statuses',
-				name: 'status',
-				type: 'multiOptions',
-				options: SHIPMENT_STATUS_OPTIONS,
-				default: [],
-				description: 'Shipments in any of these statuses',
-			},
-			dateFilter(
-				'Updated After',
-				'updatedAfter',
-				'Shipments last changed at or after this moment. Use it with a sort by update date to reconcile without missing changes.',
-			),
-			dateFilter(
-				'Updated Before',
-				'updatedBefore',
-				'Shipments last changed at or before this moment',
-			),
-		],
+		options: [...baseFilters, ...filters].sort(byDisplayName),
 	},
 	{
 		displayName: 'Sort',
@@ -159,4 +195,7 @@ export const shipmentGetManyDescription: INodeProperties[] = [
 			},
 		],
 	},
+	...properties,
 ];
+
+export const shipmentGetManyDescription = buildShipmentGetManyDescription();

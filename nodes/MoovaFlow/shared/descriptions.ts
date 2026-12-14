@@ -307,6 +307,42 @@ export function shipmentAddressUpdateCollection(end: AddressEnd, show: Show): IN
 	};
 }
 
+export function saasAddressUpdateCollection(end: AddressEnd, show: Show): INodeProperties {
+	const label = END_LABEL[end];
+
+	return {
+		displayName: label,
+		name: end,
+		type: 'collection',
+		placeholder: `Add ${label} Field`,
+		default: {},
+		description:
+			'Only the fields you add are changed. The address itself stays as it is unless a street, a Google Place ID or a Moova place ID is sent.',
+		displayOptions: { show },
+		options: [
+			optionalAddressField(end, 'city', 'City'),
+			...contactFields(end, true),
+			optionalAddressField(end, 'country', 'Country', {
+				placeholder: 'e.g. AR',
+				description: COUNTRY_DESCRIPTION,
+			}),
+			optionalAddressField(end, 'floor', 'Floor', { description: FLOOR_DESCRIPTION }),
+			optionalAddressField(end, 'googlePlaceId', 'Google Place ID'),
+			instructionsField(end),
+			optionalAddressField(end, 'placeId', 'Moova Place ID', {
+				type: 'number',
+				description: "The numeric 'placeId' of an address already known to Moova",
+			}),
+			optionalAddressField(end, 'number', 'Number'),
+			optionalAddressField(end, 'state', 'State'),
+			optionalAddressField(end, 'street', 'Street'),
+			optionalAddressField(end, 'addressDescription', 'Written Address', {
+				description: 'The address in words for the courier',
+			}),
+		],
+	};
+}
+
 interface ItemsFieldOptions {
 	show: Show;
 	required: boolean;
@@ -412,7 +448,10 @@ export function itemsField({ show, required, withSerialNumber }: ItemsFieldOptio
 	};
 }
 
-export function shipmentIdField(show: Show): INodeProperties {
+const SHIPMENT_ID_DESCRIPTION =
+	'The full ID (UUID) Moova returned when the shipment was created. The short ID and your internal code do not work here.';
+
+export function shipmentIdField(show: Show, description = SHIPMENT_ID_DESCRIPTION): INodeProperties {
 	return {
 		displayName: 'Shipment ID',
 		name: 'shippingId',
@@ -420,13 +459,15 @@ export function shipmentIdField(show: Show): INodeProperties {
 		required: true,
 		default: '',
 		placeholder: 'e.g. 6c7f76d0-7f67-11f0-b5d0-e1aa5ea0996c',
-		description:
-			'The full ID (UUID) Moova returned when the shipment was created. The short ID and your internal code do not work here.',
+		description,
 		displayOptions: { show },
 	};
 }
 
-export function simplifyShipmentField(show: Show): INodeProperties {
+export function simplifyShipmentField(
+	show: Show,
+	extraProperties: Record<string, string> = {},
+): INodeProperties {
 	return {
 		displayName: 'Simplify',
 		name: 'simplify',
@@ -451,6 +492,7 @@ export function simplifyShipmentField(show: Show): INodeProperties {
 							fromAddress: '={{ $responseItem.from?.address }}',
 							toAddress: '={{ $responseItem.to?.address }}',
 							addressErrors: '={{ $responseItem.addressErrors ?? null }}',
+							...extraProperties,
 						},
 					},
 				],

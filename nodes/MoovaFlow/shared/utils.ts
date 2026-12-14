@@ -95,6 +95,25 @@ export async function prepareBody(
 	return requestOptions;
 }
 
+export async function mergeStatusDetails(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const body = requestOptions.body;
+	if (!isPlainObject(body) || body.extraDetails === undefined) return requestOptions;
+
+	const extraDetails = parseJsonField(body.extraDetails, 'Details (JSON)', this.getNode());
+	if (!isPlainObject(extraDetails)) {
+		throw new NodeOperationError(this.getNode(), "'Details (JSON)' must be a JSON object", {
+			description: 'Enter the details as key and value pairs, for example {"comment": "Gate closed"}.',
+		});
+	}
+	delete body.extraDetails;
+	body.details = { ...extraDetails, ...(isPlainObject(body.details) ? body.details : {}) };
+
+	return requestOptions;
+}
+
 // Return All asks for the largest page; paging then follows the size Moova reports back.
 const LARGEST_PAGE_SIZE = 500;
 
@@ -152,6 +171,9 @@ export async function buildShipmentListQuery(
 	if (selected.internalOrderId) {
 		filters.push({ key: 'external_order_id', operator: 'eq', value: selected.internalOrderId });
 	}
+	if (selected.shortId) {
+		filters.push({ key: 'short_id', operator: 'eq', value: selected.shortId });
+	}
 	for (const { parameter, label, key, operator } of DATE_FILTERS) {
 		if (selected[parameter]) {
 			filters.push({ key, operator, value: toMoovaDateTime(selected[parameter], label, node) });
@@ -168,6 +190,10 @@ export async function buildShipmentListQuery(
 	}
 	if (sort.rule?.length) {
 		query.sort = sort.rule.map(({ field, direction }) => ({ key: field, direction }));
+	}
+	const options = this.getNodeParameter('options', {}) as IDataObject;
+	if (options.includeStatusHistory) {
+		query.includes = ['status_history'];
 	}
 	if (Object.keys(query).length > 0) {
 		requestOptions.qs = { ...requestOptions.qs, filters: JSON.stringify(query) };

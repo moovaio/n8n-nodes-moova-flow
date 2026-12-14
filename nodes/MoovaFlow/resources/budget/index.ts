@@ -17,7 +17,13 @@ const showFor = (...operation: string[]) => ({ ...showOnlyForBudgets, operation 
 const FULL_ADDRESS_DESCRIPTION =
 	'The whole address as text: street, number, city, state, postal code and country. An ambiguous address can be quoted for the wrong place.';
 
-export const budgetDescription: INodeProperties[] = [
+interface BudgetUrls {
+	estimate: string;
+	get: string;
+	getByFullAddress: string;
+}
+
+export const buildBudgetDescription = (urls: BudgetUrls): INodeProperties[] => [
 	{
 		displayName: 'Operation',
 		name: 'operation',
@@ -36,7 +42,7 @@ export const budgetDescription: INodeProperties[] = [
 				routing: {
 					request: {
 						method: 'POST',
-						url: '/b2b/budgets/estimate',
+						url: urls.estimate,
 					},
 					send: {
 						preSend: [prepareBody],
@@ -52,7 +58,7 @@ export const budgetDescription: INodeProperties[] = [
 				routing: {
 					request: {
 						method: 'POST',
-						url: '/b2b/v2/budgets',
+						url: urls.get,
 					},
 					send: {
 						preSend: [prepareBody],
@@ -67,7 +73,7 @@ export const budgetDescription: INodeProperties[] = [
 				routing: {
 					request: {
 						method: 'POST',
-						url: '/b2b/v1/budgets',
+						url: urls.getByFullAddress,
 					},
 					send: {
 						preSend: [prepareBody],
@@ -213,3 +219,9 @@ export const budgetDescription: INodeProperties[] = [
 		],
 	},
 ];
+
+export const budgetDescription = buildBudgetDescription({
+	estimate: '/b2b/budgets/estimate',
+	get: '/b2b/v2/budgets',
+	getByFullAddress: '/b2b/v1/budgets',
+});

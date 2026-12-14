@@ -1,10 +1,10 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { shipmentIdField, simplifyShipmentField } from '../../shared/descriptions';
-import { buildShipmentListQuery, prepareBody } from '../../shared/utils';
+import { prepareBody } from '../../shared/utils';
 import { shipmentChangeStatusDescription } from './changeStatus';
 import { shipmentCreateDescription } from './create';
 import { shipmentGetLabelDescription } from './getLabel';
-import { shipmentGetManyDescription } from './getAll';
+import { shipmentGetManyDescription, shipmentGetManyRouting } from './getAll';
 import { shipmentUpdateDescription } from './update';
 
 const showOnlyForShipments = {
@@ -106,37 +106,7 @@ export const shipmentDescription: INodeProperties[] = [
 				value: 'getAll',
 				action: 'Get many shipments',
 				description: 'Retrieve a list of shipments with filters and sorting',
-				routing: {
-					request: {
-						method: 'GET',
-						url: '/b2b/shippings',
-					},
-					send: {
-						paginate: true,
-						preSend: [buildShipmentListQuery],
-					},
-					// Moova caps the page size per environment, so paging follows the limit it reports.
-					operations: {
-						pagination: {
-							type: 'generic',
-							properties: {
-								continue:
-									'={{ ($response.body?.data ?? []).length > 0 && (Number($response.body?.pagination?.page) + 1) * Number($response.body?.pagination?.limit) < ($parameter.returnAll ? Number($response.body?.pagination?.total) : Math.min(Number($response.body?.pagination?.total), $parameter.limit)) }}',
-								// n8n replaces the whole query on each page, so the original values are passed along.
-								request: {
-									qs: {
-										filters: '={{ $request.qs?.filters }}',
-										limit: '={{ $request.qs?.limit }}',
-										page: '={{ $response.body?.pagination ? Number($response.body.pagination.page) + 1 : 0 }}',
-									},
-								},
-							},
-						},
-					},
-					output: {
-						postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }],
-					},
-				},
+				routing: shipmentGetManyRouting('/b2b/shippings'),
 			},
 			{
 				name: 'Update',

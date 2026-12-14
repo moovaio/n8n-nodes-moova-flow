@@ -1,7 +1,7 @@
 {
   "name": "@moova/n8n-nodes-moova-flow",
   "version": "0.1.0",
-  "description": "n8n nodes for the Moova Flow B2B API: quote, create, label and track shipments, and receive status webhooks",
+  "description": "n8n nodes for the Moova Flow B2B and SaaS APIs: quote, create, label and track shipments, operate them as a logistics operator, and receive status webhooks",
   "license": "MIT",
   "homepage": "https://github.com/moovaio/n8n-nodes-moova-flow#readme",
   "keywords": [
@@ -43,10 +43,12 @@
     "n8nNodesApiVersion": 1,
     "strict": true,
     "credentials": [
-      "dist/credentials/MoovaFlowApi.credentials.js"
+      "dist/credentials/MoovaFlowApi.credentials.js",
+      "dist/credentials/MoovaFlowSaasApi.credentials.js"
     ],
     "nodes": [
       "dist/nodes/MoovaFlow/MoovaFlow.node.js",
+      "dist/nodes/MoovaFlow/MoovaFlowSaas.node.js",
       "dist/nodes/MoovaFlow/MoovaFlowTrigger.node.js"
     ]
   },

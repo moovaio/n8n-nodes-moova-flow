@@ -1,14 +1,15 @@
 # @moova/n8n-nodes-moova-flow
 
-n8n community nodes for the [Moova Flow B2B API](https://docs.moova.io).
+n8n community nodes for the [Moova Flow B2B and SaaS APIs](https://docs.moova.io).
 
-Moova Flow is Moova's last-mile delivery platform. With these nodes an n8n workflow can quote, create, label and track shipments, and react to the status notices Moova sends.
+Moova Flow is Moova's last-mile delivery platform. With these nodes an n8n workflow can quote, create, label and track shipments, operate them as a logistics operator, and react to the status notices Moova sends.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
 - [Installation](#installation)
 - [Credentials](#credentials)
 - [Moova Flow](#moova-flow)
+- [Moova Flow SaaS](#moova-flow-saas)
 - [Moova Flow Trigger](#moova-flow-trigger)
 - [Usage notes](#usage-notes)
 - [Compatibility](#compatibility)
@@ -22,13 +23,15 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 The package name is `@moova/n8n-nodes-moova-flow`.
 
-It adds two nodes and one credential:
+It adds three nodes and two credentials:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
-| Moova Flow | Action node | Calls the Moova Flow B2B API |
+| Moova Flow | Action node | Calls the Moova Flow B2B API, for companies that ship with Moova |
+| Moova Flow SaaS | Action node | Calls the Moova Flow SaaS API, for logistics operators |
 | Moova Flow Trigger | Trigger node | Receives the webhook notices Moova sends |
 | Moova Flow API | Credential | Authenticates the Moova Flow node |
+| Moova Flow SaaS API | Credential | Authenticates the Moova Flow SaaS node |
 
 ## Credentials
 
@@ -45,6 +48,10 @@ Testing credentials come from `https://dev.moova.io` and production credentials 
 A key from one environment does not work in the other.
 
 **Test** in the credential window lists one shipment to check that Moova accepts the App ID and the App Key.
+
+The **Moova Flow SaaS API** credential has the same three fields.
+The SaaS API has its own App ID and App Key, different from the B2B ones and with wider access.
+**Test** lists the stores of the account to check them.
 
 ## Moova Flow
 
@@ -80,6 +87,42 @@ A key from one environment does not work in the other.
 | Operation | API call | What it does |
 | --- | --- | --- |
 | Get Closest | `GET /b2b/warehouses/closest` | Finds the Moova warehouse closest to an address. |
+
+## Moova Flow SaaS
+
+The SaaS API is the operator side of Moova Flow: one App ID sees the shipments of every company the operator works with.
+
+### Shipment
+
+| Operation | API call | What it does |
+| --- | --- | --- |
+| Get | `GET /saas/shippings/{id}` | Retrieves a shipment with its status history. Takes the full ID or the 8-character short ID. |
+| Get Many | `GET /saas/shippings` | Lists shipments with filters and sorting. |
+| Update | `PUT /saas/shippings/{id}` | Corrects an address, a contact, the scheduled date or the references of a shipment. |
+| Change Status | `POST /saas/status` | Moves a shipment to another status, as its courier or as the operator. |
+
+- **Get Many** has the filters of the B2B node, plus **Short ID** and an option to load the status history.
+- A search without filters can take close to a minute on a large account, so filter by date.
+- **Simplify** also returns the short ID, the company ID and the creation date.
+- **Update** changes only the fields you add. An address stays as it is unless a street, a Google Place ID or a Moova place ID is sent.
+
+### Changing a status as an operator
+
+- **Status** lists every Moova status. Moova rejects one the shipment cannot reach from its current status.
+- **Incidence**, **Canceled** and **To Be Returned** need a **Reason**, which is a Moova reason code such as `absent_client`.
+- **Delivered** needs the receiver fields. Moova asks for all of them, so the empty ones are sent empty.
+- **Courier ID** is optional. Without it Moova keeps the courier already assigned to the shipment.
+- **Details (JSON)** adds any other detail Moova stores with the status change.
+
+### Budget
+
+| Operation | API call | What it does |
+| --- | --- | --- |
+| Get | `POST /saas/v2/budgets` | Quotes a shipment from addresses split into street, number, city, state, postal code and country. |
+| Get by Full Address | `POST /saas/budgets` | Quotes a shipment when each address is a single line of text. |
+| Estimate by Postal Code | `POST /saas/budgets/estimate` | Estimates a price when only the destination postal code is known. |
+
+The fields are the same as in the B2B node.
 
 ## Moova Flow Trigger
 
@@ -197,6 +240,8 @@ The node turns Moova's answers into messages that say what happened and what to 
 | A shipment with this internal code already exists | Moova already has a shipment with that **Internal Code**. |
 | Moova could not validate the request | A field is missing or malformed. The description lists what Moova reported. |
 | Shipment not found | The ID or internal code does not exist in the selected environment. |
+| Moova did not allow this status change | The shipment cannot reach that status from its current one, or details are missing. |
+| Moova did not recognize the App ID | No SaaS application has the App ID of the credential. |
 
 Turn on **Continue On Fail** in the node settings to keep the workflow running and handle these cases yourself.
 
