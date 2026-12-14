@@ -1,0 +1,14 @@
+{
+	"node": "@moova/n8n-nodes-moova-flow.moovaFlowTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Miscellaneous", "Sales"],
+	"alias": ["shipping", "logistics", "delivery", "last mile", "webhook", "tracking"],
+	"resources": {
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/moovaio/n8n-nodes-moova-flow?tab=readme-ov-file#moova-flow-trigger"
+			}
+		]
+	}
+}

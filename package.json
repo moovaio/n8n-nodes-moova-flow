@@ -1,0 +1,63 @@
+{
+  "name": "@moova/n8n-nodes-moova-flow",
+  "version": "0.1.0",
+  "description": "n8n nodes for the Moova Flow B2B API: quote, create, label and track shipments, and receive status webhooks",
+  "license": "MIT",
+  "homepage": "https://github.com/moovaio/n8n-nodes-moova-flow#readme",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "moova",
+    "moova-flow",
+    "logistics",
+    "shipping",
+    "last-mile"
+  ],
+  "author": {
+    "name": "Moova",
+    "email": "integrations@moova.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/moovaio/n8n-nodes-moova-flow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/moovaio/n8n-nodes-moova-flow/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/MoovaFlowApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/MoovaFlow/MoovaFlow.node.js",
+      "dist/nodes/MoovaFlow/MoovaFlowTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

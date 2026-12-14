@@ -1,0 +1,19 @@
+{
+	"node": "@moova/n8n-nodes-moova-flow.moovaFlow",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Miscellaneous", "Sales"],
+	"alias": ["shipping", "logistics", "delivery", "last mile", "courier", "label", "tracking"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/moovaio/n8n-nodes-moova-flow?tab=readme-ov-file#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/moovaio/n8n-nodes-moova-flow?tab=readme-ov-file"
+			}
+		]
+	}
+}
