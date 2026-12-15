@@ -11,6 +11,7 @@ Moova Flow is Moova's last-mile delivery platform. With these nodes an n8n workf
 - [Moova Flow](#moova-flow)
 - [Moova Flow SaaS](#moova-flow-saas)
 - [Moova Flow Trigger](#moova-flow-trigger)
+- [Example workflows](#example-workflows)
 - [Usage notes](#usage-notes)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -185,6 +186,26 @@ An evidence notice carries an `event`, for example `ShippingPhotoWasCreated`, an
 Moova can send the same status more than once for one shipment, for example when a delivery is retried or returned.
 Design the workflow so that a repeated notice does no harm.
 
+## Example workflows
+
+### Create a shipment and print its label
+
+1. **Moova Flow > Budget > Get** quotes the delivery before the order is confirmed.
+2. **Moova Flow > Shipment > Create** with **Flow** set to **Manual** creates the shipment as a draft.
+3. **Moova Flow > Shipment > Get Label** with **Format** set to **PDF** returns a link to the label.
+4. **Moova Flow > Shipment > Change Status** with **Ready** marks the package as ready for pickup.
+
+### Tell a customer that a shipment was delivered
+
+1. **Moova Flow Trigger** with **Trigger On** set to **Status Changed** and **Statuses** set to **Delivered** starts the workflow.
+2. **Moova Flow > Shipment > Get** with the `id` of the notice retrieves the shipment.
+3. An email or chat node sends the message.
+
+### Report a delivery as an operator
+
+1. **Moova Flow SaaS > Shipment > Get Many** with the **Short ID** filter finds the shipment.
+2. **Moova Flow SaaS > Shipment > Change Status** with **Delivered** and the receiver fields closes the delivery.
+
 ## Usage notes
 
 ### Units and dates
@@ -265,7 +286,7 @@ On Node.js 25 the native build of a development dependency of the n8n tooling fa
 
 ## Resources
 
-- [Moova API documentation](https://docs.moova.io)
+- [Moova API documentation](https://docs.moova.io), in Spanish
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
 
 ## License
